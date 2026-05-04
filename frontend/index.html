@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Todo</title>
+</head>
+<body>
+
+<h2>Todo App</h2>
+
+<input id="input">
+<button onclick="addTask()">Add</button>
+
+<ul id="list"></ul>
+
+<script>
+const API = "http://127.0.0.1:8000";
+
+async function addTask() {
+    const value = document.getElementById("input").value;
+
+    await fetch(API + "/tasks", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ text: value })
+    });
+
+    load();
+}
+
+async function load() {
+    const res = await fetch(API + "/tasks");
+    const data = await res.json();
+
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    data.forEach(t => {
+        const li = document.createElement("li");
+        li.innerText = t.text;
+        list.appendChild(li);
+    });
+}
+
+load();
+</script>
+
+</body>
+</html>
