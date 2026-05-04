@@ -1,34 +1,108 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Todo</title>
+    <title>Todo App</title>
 </head>
 <body>
 
 <h2>Todo App</h2>
 
-<input id="input">
+<button onclick="login()">Login</button>
+<button onclick="logout()">Logout</button>
+
+<br><br>
+
+<input id="input" placeholder="Nhap task...">
 <button onclick="addTask()">Add</button>
 
 <ul id="list"></ul>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+const firebaseConfig = { 
+  apiKey : "AIzaSyCiKQvnqMcmJveGV1RaHsOkElYSoVSvP14" , 
+  authDomain : "lab2-todo-app.firebaseapp.com" , 
+  projectId : "lab2-todo-app" , 
+  storageBucket : "lab2-todo-app.firebasestorage.app" , 
+  messagingSenderId : "682690396029" , 
+  appId : "1:682690396029:web:492443b4d63ae7eafa1614" , 
+  measurementId : "G-PKEXZ1FNSD" 
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+let currentUser = null;
+
 const API = "http://127.0.0.1:8000";
 
-async function addTask() {
-    const value = document.getElementById("input").value;
+// LOGIN
+window.login = async function() {
+    const email = prompt("email:");
+    const pass = prompt("password:");
+
+    try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        alert("login ok");
+    } catch (e) {
+        alert("login fail");
+        console.log(e);
+    }
+}
+
+// LOGOUT
+window.logout = async function() {
+    await signOut(auth);
+    alert("logged out");
+}
+
+// THEO DÕI USER
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        currentUser = user;
+        console.log("user:", user.uid);
+        load();
+    } else {
+        currentUser = null;
+        document.getElementById("list").innerHTML = "";
+    }
+});
+
+// ADD TASK
+window.addTask = async function() {
+    if (!currentUser) {
+        alert("Phai login truoc");
+        return;
+    }
+
+    const input = document.getElementById("input");
+    const value = input.value;
+
+    if (!value.trim()) {
+        alert("Khong duoc de trong");
+        return;
+    }
 
     await fetch(API + "/tasks", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({ text: value })
+        body: JSON.stringify({
+            text: value,
+            userId: currentUser.uid
+        })
     });
 
+    input.value = ""; // clear input
     load();
 }
 
+// LOAD TASK
 async function load() {
-    const res = await fetch(API + "/tasks");
+    if (!currentUser) return;
+
+    const res = await fetch(API + "/tasks/" + currentUser.uid);
     const data = await res.json();
 
     const list = document.getElementById("list");
@@ -40,8 +114,6 @@ async function load() {
         list.appendChild(li);
     });
 }
-
-load();
 </script>
 
 </body>
